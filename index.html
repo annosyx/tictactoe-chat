@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Чат с opencode — Крестики-нолики</title>
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        background: #ffffff;
+        color: #1a1a1a;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .chat {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 40px 24px 64px;
+    }
+
+    h1 {
+        margin: 0 0 4px;
+        font-size: 26px;
+        line-height: 1.25;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+        margin: 0 0 36px;
+        color: #6b7280;
+        font-size: 14px;
+    }
+
+    .message {
+        padding: 20px 0;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .message:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+    }
+
+    .meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    .author {
+        font-weight: 650;
+        font-size: 15px;
+    }
+
+    .time {
+        color: #8a919c;
+        font-size: 12.5px;
+    }
+
+    .content {
+        max-width: 100%;
+    }
+
+    .content p {
+        margin: 0 0 10px;
+    }
+
+    .content p:last-child {
+        margin-bottom: 0;
+    }
+
+    .content ul {
+        margin: 6px 0 10px;
+        padding-left: 24px;
+    }
+
+    .content li {
+        margin-bottom: 5px;
+    }
+
+    .content li:last-child {
+        margin-bottom: 0;
+    }
+
+    code {
+        font-family: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+        font-size: 0.9em;
+        background: #f3f4f6;
+        color: #1f2937;
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+
+    pre {
+        margin: 12px 0 14px;
+        padding: 14px 16px;
+        background: #f8f9fa;
+        border: 1px solid #e1e4e8;
+        border-radius: 6px;
+        overflow-x: auto;
+    }
+
+    pre code {
+        display: block;
+        padding: 0;
+        background: none;
+        color: #1f2937;
+        font-size: 13px;
+        line-height: 1.55;
+        white-space: pre;
+        tab-size: 4;
+    }
+
+    @media (max-width: 600px) {
+        .chat {
+            padding: 24px 16px 48px;
+        }
+
+        h1 {
+            font-size: 22px;
+        }
+
+        .subtitle {
+            margin-bottom: 28px;
+        }
+
+        .message {
+            padding: 16px 0;
+        }
+
+        pre {
+            padding: 11px 12px;
+            margin-left: -4px;
+            margin-right: -4px;
+        }
+
+        pre code {
+            font-size: 12px;
+        }
+    }
+
+    @media print {
+        @page {
+            margin: 14mm;
+        }
+
+        .chat {
+            max-width: none;
+            padding: 0;
+        }
+
+        .message {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        pre {
+            border: 1px solid #d0d7de;
+        }
+    }
+</style>
+</head>
+<body>
+
+<main class="chat">
+    <h1>Чат с opencode</h1>
+    <p class="subtitle">Разработка Android-приложения «Крестики-нолики» · 10 декабря 2026</p>
+
+    <!-- 1. Логика -->
+    <section class="message user">
+        <div class="meta">
+            <span class="author">Вы</span>
+            <span class="time">10.12.2026 · 09:12</span>
+        </div>
+        <div class="content">
+            <p>Привет! Я разрабатываю проект на Android на тему «Крестики-нолики». Напиши логику самой игры: как определить, занята ли клетка или нет?</p>
+        </div>
+    </section>
+
+    <section class="message assistant">
+        <div class="meta">
+            <span class="author">opencode</span>
+            <span class="time">10.12.2026 · 09:14</span>
+        </div>
+        <div class="content">
+            <p>Привет! Для поля 3×3 удобно хранить девять клеток в массиве, где <code>null</code> — пустая клетка. Тогда проверка занятости сводится к <code>cells[index] != null</code>, а вся логика живёт в отдельном классе <code>GameEngine</code> — Activity только рисует поле.</p>
+
+            <p>Вот движок, который можно положить в <code>game/GameEngine.kt</code>:</p>
+
+<pre><code>package com.example.tictactoe.game
+
+enum class Player {
+    X,
+    O;
+
+    val opponent: Player
+        get() = if (this == X) O else X
+}
+
+class GameEngine {
+
+    private val cells = arrayOfNulls&lt;Player&gt;(CELL_COUNT)
+
+    var currentPlayer: Player = Player.X
+        private set
+
+    var winner: Player? = null
+        private set
+
+    var winningLine: List&lt;Int&gt; = emptyList()
+        private set
+
+    var isDraw: Boolean = false
+        private set
+
+    val isGameOver: Boolean
+        get() = winner != null || isDraw
+
+    fun cellAt(index: Int): Player? = cells[index]
+
+    fun makeMove(index: Int): Boolean {
+        if (isGameOver || index !in cells.indices || cells[index] != null) return false
+
+        val player = currentPlayer
+        cells[index] = player
+
+        val line = LINES.firstOrNull { line -&gt; line.all { cells[it] == player } }
+        when {
+            line != null -&gt; {
+                winner = player
+                winningLine = line
+            }
+
+            cells.all { it != null } -&gt; isDraw = true
+
+            else -&gt; currentPlayer = player.opponent
+        }
+        return true
+    }
+
+    fun reset(startPlayer: Player = Player.X) {
+        cells.fill(null)
+        currentPlayer = startPlayer
+        winner = null
+        winningLine = emptyList()
+        isDraw = false
+    }
+
+    companion object {
+        const val BOARD_SIZE = 3
+        const val CELL_COUNT = BOARD_SIZE * BOARD_SIZE
+
+        val LINES: List&lt;List&lt;Int&gt;&gt; = listOf(
+            listOf(0, 1, 2),
+            listOf(3, 4, 5),
+            listOf(6, 7, 8),
+            listOf(0, 3, 6),
+            listOf(1, 4, 7),
+            listOf(2, 5, 8),
+            listOf(0, 4, 8),
+            listOf(2, 4, 6)
+        )
+    }
+}</code></pre>
+
+            <p>Главная проверка — в начале <code>makeMove()</code>:</p>
+
+            <p><code>if (isGameOver || index !in cells.indices || cells[index] != null) return false</code></p>
+
+            <p>Она отсекает три случая: партия уже закончена, индекс вне поля и клетка занята. Если ход принят, ставим <code>X</code> или <code>O</code>, проверяем восемь выигрышных линий и передаём ход сопернику.</p>
+
+            <p>На стороне UI в <code>GameActivity</code> девять кнопок <code>cell0…cell8</code>:</p>
+
+<pre><code>private fun onCellClicked(index: Int) {
+    if (!engine.makeMove(index)) return
+
+    renderBoard()
+    if (engine.isGameOver) finishRound() else updateStatus()
+}
+
+private fun renderBoard() {
+    cells.forEachIndexed { index, cell -&gt;
+        val player = engine.cellAt(index)
+        cell.isEnabled = player == null &amp;&amp; !engine.isGameOver
+
+        cell.text = when (player) {
+            Player.X -&gt; "X"
+            Player.O -&gt; "O"
+            null -&gt; ""
+        }
+    }
+}</code></pre>
+
+            <p><code>renderBoard()</code> делает занятую клетку неактивной (<code>isEnabled = false</code>), а движок всё равно отклонит повторный ход — получается двойная защита.</p>
+        </div>
+    </section>
+
+    <!-- 2. Правила -->
+    <section class="message user">
+        <div class="meta">
+            <span class="author">Вы</span>
+            <span class="time">10.12.2026 · 11:05</span>
+        </div>
+        <div class="content">
+            <p>Дай мне правила игры «Крестики-нолики».</p>
+        </div>
+    </section>
+
+    <section class="message assistant">
+        <div class="meta">
+            <span class="author">opencode</span>
+            <span class="time">10.12.2026 · 11:06</span>
+        </div>
+        <div class="content">
+            <p>Вот формулировка под твоё приложение — её можно вставить в <code>help_rules</code> или показать на экране «Справка»:</p>
+
+            <ul>
+                <li>Игра идёт на поле 3×3. Два игрока — крестики (X) и нолики (O).</li>
+                <li>Игроки ходят по очереди и ставят свой символ только в свободную клетку.</li>
+                <li>Кто ходит первым, выбирается в настройках. По умолчанию первыми ходят крестики.</li>
+                <li>Побеждает тот, кто первым соберёт три своих символа в один ряд: по горизонтали, вертикали или диагонали.</li>
+                <li>Если все девять клеток заняты, а победной линии нет — ничья.</li>
+                <li>Партия заканчивается сразу после победы или ничьей. Кнопка «Ещё раз» начинает новый раунд.</li>
+                <li>Счёт ведётся по партиям отдельно для X и O. «Сброс» начинает раунд заново, но счёт не обнуляет.</li>
+                <li>«В меню» возвращает на главный экран.</li>
+            </ul>
+
+            <p>В проекте это уже разложено по строкам: <code>status_x_turn</code> и <code>status_o_turn</code> — чей ход; <code>result_x_win</code>, <code>result_o_win</code>, <code>result_draw</code> — итог; <code>score_line</code> — счёт в формате <code>X %1$d : %2$d O</code>.</p>
+        </div>
+    </section>
+
+    <!-- 3. Цвет -->
+    <section class="message user">
+        <div class="meta">
+            <span class="author">Вы</span>
+            <span class="time">10.12.2026 · 12:48</span>
+        </div>
+        <div class="content">
+            <p>У меня слетает цвет крестика и нолика в моём проекте. Что делать?</p>
+        </div>
+    </section>
+
+    <section class="message assistant">
+        <div class="meta">
+            <span class="author">opencode</span>
+            <span class="time">10.12.2026 · 12:51</span>
+        </div>
+        <div class="content">
+            <p>Похоже, цвет применяется только в обработчике клика, а при следующей перерисовке <code>renderBoard()</code> кнопка возвращает <code>textColor</code> из темы. Клетки у тебя — обычные <code>Button</code>, поэтому Material/AppCompat подмешивает свои <code>textColor</code> и <code>backgroundTint</code>.</p>
+
+            <p>Что сделать:</p>
+
+            <p><strong>1.</strong> В стиле клетки отключи тинт фона и оставь явный drawable:</p>
+
+<pre><code>&lt;style name="Widget.TicTacToe.Cell" parent="Widget.AppCompat.Button"&gt;
+    &lt;item name="android:background"&gt;@drawable/bg_cell&lt;/item&gt;
+    &lt;item name="backgroundTint"&gt;@null&lt;/item&gt;
+    &lt;item name="android:backgroundTint"&gt;@null&lt;/item&gt;
+    &lt;item name="android:textSize"&gt;40sp&lt;/item&gt;
+    &lt;item name="android:textStyle"&gt;bold&lt;/item&gt;
+&lt;/style&gt;</code></pre>
+
+            <p><strong>2.</strong> Крась текст в <code>renderBoard()</code> при каждом обновлении поля, а не только в <code>onClick</code>:</p>
+
+<pre><code>cell.setTextColor(
+    ContextCompat.getColor(
+        this,
+        when (player) {
+            Player.X -&gt; R.color.xColor
+            Player.O -&gt; R.color.oColor
+            null -&gt; R.color.textPrimary
+        }
+    )
+)
+
+val isWinning = index in engine.winningLine
+cell.setBackgroundResource(
+    if (isWinning) R.drawable.bg_cell_win else R.drawable.bg_cell
+)</code></pre>
+
+            <p><strong>3.</strong> Победную подсветку делай фоном <code>bg_cell_win</code>, а не заменой цвета текста — так X останется красным (<code>#FF0000</code>), O — синим (<code>#0000FF</code>).</p>
+
+            <p>После этого цвет не слетает ни после хода, ни после <code>startNewRound()</code>.</p>
+        </div>
+    </section>
+
+    <!-- 4. Краш -->
+    <section class="message user">
+        <div class="meta">
+            <span class="author">Вы</span>
+            <span class="time">10.12.2026 · 14:37</span>
+        </div>
+        <div class="content">
+            <p>Почему приложение крашится? Вылетает, если после победы быстро нажать «Назад». Вот лог:</p>
+
+<pre><code>FATAL EXCEPTION: main
+Process: com.example.tictactoe, PID: 4217
+java.lang.IllegalStateException: Binding доступен только между onCreate и onDestroy
+    at com.example.tictactoe.GameActivity.getBinding(GameActivity.kt:34)
+    at com.example.tictactoe.GameActivity.showOverlay(GameActivity.kt:190)
+    at com.example.tictactoe.GameActivity$finishRound$1.run(GameActivity.kt:166)
+    at android.os.Handler.handleCallback(Handler.java:942)
+    at android.os.Handler.dispatchMessage(Handler.java:99)
+    at android.os.Looper.loop(Looper.java:213)
+    at android.app.ActivityThread.main(ActivityThread.java:8178)</code></pre>
+        </div>
+    </section>
+
+    <section class="message assistant">
+        <div class="meta">
+            <span class="author">opencode</span>
+            <span class="time">10.12.2026 · 14:40</span>
+        </div>
+        <div class="content">
+            <p>Судя по логу, приложение падает не в логике игры, а при обращении к <code>binding</code> после закрытия Activity. В <code>finishRound()</code> результат показывается с задержкой 500 мс:</p>
+
+<pre><code>uiHandler.postDelayed({
+    if (!isFinishing &amp;&amp; !isDestroyed) showOverlay(title, subtitle)
+}, RESULT_DELAY_MS)</code></pre>
+
+            <p>Если в эти 500 мс нажать «Назад» или «В меню», <code>onDestroy()</code> уже выполнится, <code>_binding</code> станет <code>null</code>, а отложенный колбэк всё равно вызовет <code>showOverlay()</code>. Геттер <code>binding</code> бросит <code>IllegalStateException</code> с сообщением «Binding доступен только между onCreate и onDestroy».</p>
+
+            <p><strong>Исправление:</strong></p>
+
+            <p><strong>1.</strong> Убираем все отложенные колбэки в <code>onDestroy()</code>:</p>
+
+<pre><code>override fun onDestroy() {
+    uiHandler.removeCallbacksAndMessages(null)
+    super.onDestroy()
+    _binding = null
+}</code></pre>
+
+            <p><strong>2.</strong> Оставляем проверку в самом колбэке:</p>
+
+<pre><code>private fun finishRound() {
+    // ... подсчёт счёта и текста результата ...
+
+    uiHandler.postDelayed({
+        if (!isFinishing &amp;&amp; !isDestroyed) showOverlay(title, subtitle)
+    }, RESULT_DELAY_MS)
+}</code></pre>
+
+            <p>После этого сценарий «победа → сразу назад» больше не крашит: колбэк удаляется вместе с экраном. Если остаться на экране, оверлей появляется через 500 мс, как и раньше.</p>
+
+            <p>В Logcat всегда смотри первую строку <code>Caused by</code> — она показывает настоящую причину, а не только место падения. И да, у тебя в манифесте <code>screenOrientation="portrait"</code>, так что поворот экрана здесь ни при чём.</p>
+        </div>
+    </section>
+
+    <!-- 5. Тупой вопрос про два крестика -->
+    <section class="message user">
+        <div class="meta">
+            <span class="author">Вы</span>
+            <span class="time">10.12.2026 · 16:15</span>
+        </div>
+        <div class="content">
+            <p>А почему нельзя поставить два крестика подряд?</p>
+        </div>
+    </section>
+
+    <section class="message assistant">
+        <div class="meta">
+            <span class="author">opencode</span>
+            <span class="time">10.12.2026 · 16:17</span>
+        </div>
+        <div class="content">
+            <p>Потому что после каждого хода движок меняет игрока:</p>
+
+<pre><code>else -&gt; currentPlayer = player.opponent</code></pre>
+
+            <p>Поставил X — следующий ход переходит к O. Поэтому два X подряд в одной партии не появятся: ходы всегда чередуются.</p>
+        </div>
+    </section>
+
+    <!-- 6. Тупой вопрос про игру одному -->
+    <section class="message user">
+        <div class="meta">
+            <span class="author">Вы</span>
+            <span class="time">10.12.2026 · 18:02</span>
+        </div>
+        <div class="content">
+            <p>А можно играть одному, без второго человека?</p>
+        </div>
+    </section>
+
+    <section class="message assistant">
+        <div class="meta">
+            <span class="author">opencode</span>
+            <span class="time">10.12.2026 · 18:04</span>
+        </div>
+        <div class="content">
+            <p>В текущей версии — нет. У тебя реализован режим двух игроков на одном телефоне: ходы просто передаются от X к O.</p>
+
+            <p>Чтобы играть с компьютером, нужен отдельный режим и ИИ-соперник, например на минимаксе. В проект это пока не входит, так что текущая сборка — только игра на двоих.</p>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>
